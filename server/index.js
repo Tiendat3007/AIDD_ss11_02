@@ -215,7 +215,56 @@ createServer(async (request, response) => {
       }
     }
 
-    return send(response, 200, {ok: true, id: bookingId, status: 'cancelled', cancelledIds});
+    const promotedWaitlist = [];
+    if (cancelledIds.length > 0) {
+      const placeholders = cancelledIds.map(() => '?').join(', ');
+      const affectedSlots = db
+        .prepare(`SELECT DISTINCT room_id AS roomId, date FROM bookings WHERE id IN (${placeholders})`)
+        .all(...cancelledIds);
+
+      for (const slot of affectedSlots) {
+        const waitingRows = db
+          .prepare("SELECT * FROM waitlist WHERE room_id = ? AND date = ? AND status = 'waiting' ORDER BY id ASC")
+          .all(slot.roomId, slot.date);
+
+        for (const w of waitingRows) {
+          const conflict = db
+            .prepare(
+              "SELECT id FROM bookings WHERE room_id = ? AND date = ? AND status = 'booked' AND start_time < ? AND end_time > ? LIMIT 1",
+            )
+            .get(w.room_id, w.date, w.end_time, w.start_time);
+
+          if (!conflict) {
+            db.prepare(
+              "INSERT INTO bookings (room_id, owner, title, date, start_time, end_time, status) VALUES (?, ?, ?, ?, ?, ?, 'booked')",
+            ).run(w.room_id, w.owner, w.title, w.date, w.start_time, w.end_time);
+            db.prepare("UPDATE waitlist SET status = 'promoted' WHERE id = ?").run(w.id);
+            promotedWaitlist.push({
+              id: w.id,
+              roomId: w.room_id,
+              owner: w.owner,
+              title: w.title,
+              date: w.date,
+              startTime: w.start_time,
+              endTime: w.end_time,
+            });
+          }
+        }
+      }
+    }
+
+    return send(response, 200, {ok: true, id: bookingId, status: 'cancelled', cancelledIds, promotedWaitlist});
+  }
+
+  const cancelWaitlistMatch = url.pathname.match(/^\/api\/waitlist\/(\d+)\/cancel$/);
+  if ((request.method === 'PATCH' || request.method === 'POST') && cancelWaitlistMatch) {
+    const waitlistId = Number(cancelWaitlistMatch[1]);
+    const existing = db.prepare('SELECT id, status FROM waitlist WHERE id = ?').get(waitlistId);
+    if (!existing) return send(response, 404, {error: 'Không tìm thấy dòng chờ'});
+    if (existing.status === 'waiting') {
+      db.prepare("UPDATE waitlist SET status = 'cancelled' WHERE id = ?").run(waitlistId);
+    }
+    return send(response, 200, {ok: true, id: waitlistId, status: 'cancelled'});
   }
 
   if (request.method === 'GET' && url.pathname === '/api/waitlist') {
