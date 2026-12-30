@@ -11,6 +11,11 @@ db.exec(`
     title TEXT NOT NULL, date TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'booked', series_id TEXT
   );
+  CREATE TABLE IF NOT EXISTS waitlist (
+    id INTEGER PRIMARY KEY, room_id INTEGER NOT NULL REFERENCES rooms(id), owner TEXT NOT NULL,
+    title TEXT NOT NULL, date TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'waiting', created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `);
 
 const bookingColumns = db.prepare('PRAGMA table_info(bookings)').all();

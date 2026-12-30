@@ -217,6 +217,38 @@ createServer(async (request, response) => {
 
     return send(response, 200, {ok: true, id: bookingId, status: 'cancelled', cancelledIds});
   }
+
+  if (request.method === 'GET' && url.pathname === '/api/waitlist') {
+    const rows = db.prepare(`
+      SELECT w.id, w.room_id AS roomId, r.name AS roomName, w.owner, w.title, w.date,
+             w.start_time AS startTime, w.end_time AS endTime, w.status, w.created_at AS createdAt
+      FROM waitlist w
+      JOIN rooms r ON r.id = w.room_id
+      ORDER BY w.id ASC
+    `).all();
+    return send(response, 200, rows);
+  }
+
+  if (request.method === 'POST' && url.pathname === '/api/waitlist') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const {roomId, owner, title, date, startTime, endTime} = JSON.parse(raw || '{}');
+    if (!roomId || !owner?.trim() || !title?.trim() || !date || !startTime || !endTime || endTime <= startTime) {
+      return send(response, 400, {error: 'Thông tin xếp hàng chờ không hợp lệ'});
+    }
+    const info = db.prepare(
+      'INSERT INTO waitlist (room_id, owner, title, date, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(Number(roomId), owner.trim(), title.trim(), date, startTime, endTime);
+    const created = db.prepare(`
+      SELECT w.id, w.room_id AS roomId, r.name AS roomName, w.owner, w.title, w.date,
+             w.start_time AS startTime, w.end_time AS endTime, w.status, w.created_at AS createdAt
+      FROM waitlist w
+      JOIN rooms r ON r.id = w.room_id
+      WHERE w.id = ?
+    `).get(info.lastInsertRowid);
+    return send(response, 201, created);
+  }
+
   if (url.pathname.startsWith('/api/')) {
     return send(response, 404, {error: 'Không tìm thấy'});
   }
