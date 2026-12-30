@@ -2,11 +2,13 @@ import {useState} from 'react';
 import BookingForm from './BookingForm.jsx';
 import RoomsView from './RoomsView.jsx';
 import MyBookingsView from './MyBookingsView.jsx';
+import WaitlistView from './WaitlistView.jsx';
 
 const NAV_ITEMS = [
   {id: 'booking', label: 'Đặt phòng'},
   {id: 'rooms', label: 'Phòng họp'},
   {id: 'my-bookings', label: 'Lịch của tôi'},
+  {id: 'waitlist', label: 'Danh sách chờ'},
 ];
 
 export default function App() {
@@ -45,6 +47,7 @@ export default function App() {
         )}
         {activeTab === 'rooms' && <RoomsView onBookRoom={handleBookRoom} />}
         {activeTab === 'my-bookings' && <MyBookingsView />}
+        {activeTab === 'waitlist' && <WaitlistView />}
       </main>
     </div>
   );

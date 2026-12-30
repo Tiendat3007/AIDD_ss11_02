@@ -17,6 +17,7 @@ export default function BookingForm({initialRoomId, initialDate}) {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
+  const [canJoinWaitlist, setCanJoinWaitlist] = useState(false);
 
   useEffect(() => {
     fetch('/api/rooms')
@@ -61,6 +62,7 @@ export default function BookingForm({initialRoomId, initialDate}) {
     setSubmitting(true);
     setMessage('');
     setIsError(false);
+    setCanJoinWaitlist(false);
     try {
       const payload = {
         ...form,
@@ -88,6 +90,9 @@ export default function BookingForm({initialRoomId, initialDate}) {
       if (!response.ok) {
         setIsError(true);
         setMessage(result.error || 'Không thể đặt phòng');
+        if (response.status === 409 && !repeatWeekly) {
+          setCanJoinWaitlist(true);
+        }
         return;
       }
 
@@ -188,6 +193,38 @@ export default function BookingForm({initialRoomId, initialDate}) {
           </button>
         </div>
         {message && <p className={`feedback ${isError ? 'error' : 'success'}`}>{message}</p>}
+        {canJoinWaitlist && (
+          <div className="form-actions">
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={submitting}
+              onClick={async () => {
+                setSubmitting(true);
+                try {
+                  const res = await fetch('/api/waitlist', {
+                    method: 'POST',
+                    headers: {'content-type': 'application/json'},
+                    body: JSON.stringify({...form, title: form.title.trim()}),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    setIsError(true);
+                    setMessage(data.error || 'Không thể xếp hàng chờ');
+                  } else {
+                    setIsError(false);
+                    setCanJoinWaitlist(false);
+                    setMessage('Đã thêm vào danh sách chờ');
+                  }
+                } finally {
+                  setSubmitting(false);
+                }
+              }}
+            >
+              Xếp hàng chờ
+            </button>
+          </div>
+        )}
       </form>
 
       {conflictModal && (
