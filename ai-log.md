@@ -1,34 +1,12 @@
-# Nhật ký giao việc
+# Nhật ký dùng AI — S11 Bài 15
 
-## 1. Lời giao đã dùng
+## Thông tin chung
+- Ngày thực hiện: 2026-12-30
+- Bài tập: S11 Bài 15 - Danh sách chờ khi phòng đã kín
 
-| Lần | Lời giao (chép nguyên văn) | Agent trả về gì | Bạn kiểm thế nào và quyết gì |
-|---|---|---|---|
-| 1 | | | |
-
-## 2. Kết quả test
-
-| Mốc | Lệnh | Dòng tổng kết (tests, pass, fail) | Dòng lỗi chính | Commit |
-|---|---|---|---|---|
-| Trước khi làm | | | | |
-| Đỏ (nếu bài có) | | | | |
-| Xanh | | | | |
-
-## 3. Thử làm hỏng
-
-| Làm hỏng chỗ nào | Test đỏ hay xanh | Mình làm gì tiếp |
-|---|---|---|
-| | | |
-
-## 4. Một chỗ agent làm lệch hoặc làm thiếu
-
-- Lệch gì:
-- Phát hiện bằng cách nào:
-- Đã xử lý và kiểm lại ra sao:
-
-Không thấy chỗ lệch thì ghi rõ đã kiểm những gì và thấy gì.
-
-## 5. Giải thích bằng lời của mình
-
-- Test nào canh quy tắc, nó gửi gì và mong gì?
-- Bộ test còn chưa canh điều gì?
+## Các bước đã làm với AI
+1. Chốt các điểm mơ hồ (FIFO, tự động đặt khi trống hoàn toàn, xử lý trùng một phần, không hỗ trợ lịch lặp, rời hàng chờ giữ lịch sử) vào `docs/specs/waiting-list.md`.
+2. Lập kế hoạch TDD 3 lô kèm 3 điểm dừng tại `docs/plans/waiting-list-tdd.md`.
+3. Thực hiện Lô 1 (Red -> commit -> Green -> commit): bảng `waitlist` và API `GET/POST /api/waitlist`.
+4. Thực hiện Lô 2 (Red -> commit -> Green -> commit): tự động chuyển người chờ sang `booked` khi hủy lịch, kiểm tra không chồng giờ, và API rời hàng chờ.
+5. Thực hiện Lô 3: bổ sung nút "Xếp hàng chờ" trong `BookingForm.jsx` và tab "Danh sách chờ" (`WaitlistView.jsx`), build và chạy 13/13 test pass (`evidence/test-results.txt`).
